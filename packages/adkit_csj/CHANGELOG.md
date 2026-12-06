@@ -1,0 +1,16 @@
+## 0.2.0
+
+* **Breaking**: Update to `adkit: ^0.3.0` and bundle `Ads-CN/CSJMediation-Only (~> 7.8.1.3)` alongside `Ads-CN/BUAdSDK (~> 7.8.1.3)`.
+* Add `CsjAdapter(useMediation: ...)` support for GroMore single-platform mediation units (suppressing meaningless mediation `ecpm` / bid reporting).
+* Coalesce concurrent native SDK initialization calls, sync `childDirected` (`setUserExtData` COPPA) and `ccpaDoNotSell` privacy flags, add native load watchdog timeout cleanup, and enforce 1:1 `AdShown` / `AdClosed` lifecycle pairing and official error code mapping.
+
+## 0.1.1
+
+* Add package-level `example/main.dart` for pub.dev documentation scoring.
+
+## 0.1.0
+
+* Initial iOS implementation of `CsjAdapter` backed by `Ads-CN/BUAdSDK (~> 7.8.1.3)`:
+  * SDK initialization via `BUAdSDKConfiguration` + `BUAdSDKManager.startWithAsyncCompletionHandler`.
+  * Privacy controls (`personalizedAdsEnabled`, `trackingAuthorized`).
+  * Rewarded video load, show, validity check, eCPM/expiration metadata, SSV options (`BURewardedVideoModel`), and client bidding win/loss reporting.

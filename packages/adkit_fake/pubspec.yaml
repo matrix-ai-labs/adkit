@@ -1,0 +1,20 @@
+name: adkit_fake
+description: >-
+  Programmable fake RewardedAdapter for testing AdKit mediation workflows,
+  waterfalls, timeouts, bidding, and error handling without native ad SDKs.
+version: 0.2.0
+homepage: https://github.com/matrix-ai-labs/adkit
+repository: https://github.com/matrix-ai-labs/adkit
+issue_tracker: https://github.com/matrix-ai-labs/adkit/issues
+
+environment:
+  sdk: ^3.7.0
+
+resolution: workspace
+
+dependencies:
+  adkit: ^0.3.0
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

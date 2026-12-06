@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dart_and_flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos packages/adkit packages/adkit_fake packages/adkit_gdt packages/adkit_csj packages/adkit_ks example
+      - name: Run adkit core tests with coverage
+        working-directory: packages/adkit
+        run: dart test --coverage=coverage
+      - name: Run adkit_gdt tests
+        working-directory: packages/adkit_gdt
+        run: flutter test
+      - name: Run adkit_csj tests
+        working-directory: packages/adkit_csj
+        run: flutter test
+      - name: Run adkit_ks tests
+        working-directory: packages/adkit_ks
+        run: flutter test
+      - name: Run example tests
+        working-directory: example
+        run: flutter test
+      - name: Verify dart doc
+        working-directory: packages/adkit
+        run: dart doc --validate-links
+      - name: Dry-run pub publish across packages
+        run: |
+          for pkg in packages/adkit packages/adkit_fake packages/adkit_gdt packages/adkit_csj packages/adkit_ks; do
+            (cd "$pkg" && flutter pub publish --dry-run)
+          done
+      - name: Scan tracked files for sensitive patterns
+        run: |
+          if git grep -nE '(/Users/[A-Za-z0-9._-]+|DEVELOPMENT_TEAM\s*=\s*"?[A-Z0-9]{10}|BEGIN [A-Z ]*PRIVATE KEY)'; then
+            echo "Detected sensitive path, signing team, or private key in tracked files."
+            exit 1
+          fi
+
+  ios_build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Build iOS example (no codesign)
+        working-directory: example
+        run: flutter build ios --no-codesign

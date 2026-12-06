@@ -1,0 +1,13 @@
+name: adkit_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.7.0
+
+workspace:
+  - packages/adkit
+  - packages/adkit_csj
+  - packages/adkit_fake
+  - packages/adkit_gdt
+  - packages/adkit_ks
+  - example

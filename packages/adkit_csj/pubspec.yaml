@@ -1,0 +1,30 @@
+name: adkit_csj
+description: >-
+  ByteDance CSJ China and GroMore mediation (Ads-CN / BUAdSDK + CSJMediation-Only) rewarded video adapter for AdKit.
+version: 0.2.0
+homepage: https://github.com/matrix-ai-labs/adkit
+repository: https://github.com/matrix-ai-labs/adkit
+issue_tracker: https://github.com/matrix-ai-labs/adkit/issues
+
+environment:
+  sdk: ^3.7.0
+  flutter: '>=3.24.0'
+
+resolution: workspace
+
+dependencies:
+  adkit: ^0.3.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+  pigeon: '>=22.7.0 <31.0.0'
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: AdkitCsjPlugin

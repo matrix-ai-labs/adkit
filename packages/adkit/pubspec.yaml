@@ -1,0 +1,21 @@
+name: adkit
+description: >-
+  An open-source, pure-Dart rewarded video ad mediation core supporting tiered
+  waterfalls, lightweight SDK warm-up, smart circuit breaking, and S2S verification.
+version: 0.3.0
+homepage: https://github.com/matrix-ai-labs/adkit
+repository: https://github.com/matrix-ai-labs/adkit
+issue_tracker: https://github.com/matrix-ai-labs/adkit/issues
+
+environment:
+  sdk: ^3.7.0
+
+resolution: workspace
+
+dependencies:
+  meta: ^1.15.0
+
+dev_dependencies:
+  adkit_fake: ^0.2.0
+  lints: ^5.0.0
+  test: ^1.25.0
