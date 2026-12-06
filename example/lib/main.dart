@@ -5,6 +5,7 @@ import 'package:adkit_csj/adkit_csj.dart';
 import 'package:adkit_fake/adkit_fake.dart';
 import 'package:adkit_gdt/adkit_gdt.dart';
 import 'package:adkit_ks/adkit_ks.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 void main() {
