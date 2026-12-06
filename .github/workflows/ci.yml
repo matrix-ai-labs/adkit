@@ -54,6 +54,27 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
+      - name: Prepare example iOS config
+        working-directory: example
+        run: flutter pub get
+      - name: Cache CocoaPods
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            example/ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('example/ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+      - name: Install CocoaPods with retry
+        working-directory: example/ios
+        run: |
+          for attempt in 1 2 3; do
+            pod install && exit 0
+            echo "pod install failed on attempt $attempt; retrying in 10s..."
+            sleep 10
+          done
+          exit 1
       - name: Build iOS example (no codesign)
         working-directory: example
         run: flutter build ios --no-codesign
