@@ -11,7 +11,7 @@ An open-source, pure-Dart **rewarded video** ad mediation core for Flutter apps.
 | Package | Ad Network | Platforms | Underlying SDK | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | [`adkit_gdt`](https://pub.dev/packages/adkit_gdt) | Tencent GDT (Youlianghui) | iOS | `GDTMobSDK (~> 4.16.12)` | Tencent GDT rewarded video adapter |
-| [`adkit_csj`](https://pub.dev/packages/adkit_csj) | ByteDance CSJ China & GroMore | iOS | `Ads-CN/BUAdSDK + CSJMediation-Only (~> 7.8.1.3)` | ByteDance CSJ & GroMore mediation rewarded video adapter |
+| [`adkit_csj`](https://pub.dev/packages/adkit_csj) | ByteDance CSJ China & GroMore | iOS | `Ads-CN/BUAdSDK + CSJMediation-Only (~> 7.9.0.5)` | ByteDance CSJ & GroMore mediation rewarded video adapter |
 | [`adkit_ks`](https://pub.dev/packages/adkit_ks) | Kuaishou Alliance | iOS | `KSAdSDK (~> 5.10.20.1)` | Kuaishou rewarded video adapter |
 | [`adkit_fake`](https://pub.dev/packages/adkit_fake) | Programmable Fake | All | None | Programmable fake adapter for unit tests & offline dev |
 

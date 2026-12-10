@@ -11,7 +11,7 @@
 | 配套包 | 广告平台 | 支持端 | 底层 SDK | 说明 |
 | :--- | :--- | :--- | :--- | :--- |
 | [`adkit_gdt`](https://pub.dev/packages/adkit_gdt) | 腾讯优量汇（广点通） | iOS | `GDTMobSDK (~> 4.16.12)` | 优量汇激励视频适配器 |
-| [`adkit_csj`](https://pub.dev/packages/adkit_csj) | 字节跳动穿山甲（国内版 / GroMore 聚合） | iOS | `Ads-CN/BUAdSDK + CSJMediation-Only (~> 7.8.1.3)` | 穿山甲及 GroMore 聚合激励视频适配器 |
+| [`adkit_csj`](https://pub.dev/packages/adkit_csj) | 字节跳动穿山甲（国内版 / GroMore 聚合） | iOS | `Ads-CN/BUAdSDK + CSJMediation-Only (~> 7.9.0.5)` | 穿山甲及 GroMore 聚合激励视频适配器 |
 | [`adkit_ks`](https://pub.dev/packages/adkit_ks) | 快手联盟 | iOS | `KSAdSDK (~> 5.10.20.1)` | 快手激励视频适配器 |
 | [`adkit_fake`](https://pub.dev/packages/adkit_fake) | 本地模拟适配器 | 全平台 | 无 | 用于单元测试与离线开发的可编程适配器 |
 

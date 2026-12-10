@@ -13,7 +13,7 @@ An open-source, modular **rewarded video** ad mediation suite for Flutter.
 |---|---|---|
 | [`adkit`](packages/adkit/README.en.md) | Pure-Dart mediation core (tiered waterfall, SDK warm-up, smart circuit breaker, SSV) | `0.3.0` |
 | [`adkit_gdt`](packages/adkit_gdt/README.en.md) | Tencent GDT (`GDTMobSDK`) iOS adapter | `0.2.0` |
-| [`adkit_csj`](packages/adkit_csj/README.en.md) | CSJ China & GroMore mediation (`Ads-CN`) iOS adapter | `0.2.0` |
+| [`adkit_csj`](packages/adkit_csj/README.en.md) | CSJ China & GroMore mediation (`Ads-CN`) iOS adapter | `0.2.1` |
 | [`adkit_ks`](packages/adkit_ks/README.en.md) | Kuaishou Alliance (`KSAdSDK`) iOS adapter | `0.2.0` |
 | [`adkit_fake`](packages/adkit_fake/README.en.md) | Programmable fake adapter for unit & widget tests | `0.2.0` |
 | `adkit_pangle` | Pangle Global (`Ads-Global`) iOS adapter | Planned (P3) |

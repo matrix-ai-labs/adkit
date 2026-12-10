@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Upgrade iOS `Ads-CN/BUAdSDK` and `Ads-CN/CSJMediation-Only` dependency constraints to `~> 7.9.0.5` (verified with `7.9.0.5`).
+
 ## 0.2.0
 
 * **Breaking**: Update to `adkit: ^0.3.0` and bundle `Ads-CN/CSJMediation-Only (~> 7.8.1.3)` alongside `Ads-CN/BUAdSDK (~> 7.8.1.3)`.
