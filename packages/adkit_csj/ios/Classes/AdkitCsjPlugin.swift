@@ -5,6 +5,7 @@ import UIKit
 public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
   private static var sdkInitialized = false
   private static var useMediationEnabled = false
+  private static var requestedUseMediation = false
   private static var initGeneration: UInt64 = 0
   private static var initWatchdog: DispatchWorkItem?
   private static var pendingInitCompletions: [(Result<Void, Error>) -> Void] = []
@@ -47,12 +48,17 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
         return
       }
 
-      let needsMediationUpgrade = useMediation && !BUAdSDKConfiguration.configuration().useMediation
+      let alreadyStartedWithMediation =
+        Self.useMediationEnabled ||
+        (!Self.sdkInitialized &&
+          BUAdSDKManager.state == .start &&
+          BUAdSDKConfiguration.configuration().useMediation)
+      let needsMediationUpgrade = useMediation && !alreadyStartedWithMediation
       if Self.pendingInitCompletions.isEmpty &&
          (Self.sdkInitialized || BUAdSDKManager.state == .start) &&
          !needsMediationUpgrade {
         Self.sdkInitialized = true
-        Self.useMediationEnabled = BUAdSDKConfiguration.configuration().useMediation
+        Self.useMediationEnabled = alreadyStartedWithMediation
         BUAdSDKConfiguration.configuration().allowModifyAudioSessionSetting = enableDefaultAudioSession
         BUAdSDKManager.allowModifyAudioSessionSetting(enableDefaultAudioSession)
         self.applyPrivacy(privacy)
@@ -70,7 +76,7 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
       let config = BUAdSDKConfiguration.configuration()
       config.appID = trimmedAppId
       config.useMediation = useMediation
-      Self.useMediationEnabled = useMediation
+      Self.requestedUseMediation = useMediation
       config.allowModifyAudioSessionSetting = enableDefaultAudioSession
       BUAdSDKManager.allowModifyAudioSessionSetting(enableDefaultAudioSession)
       self.applyPrivacy(privacy)
@@ -104,9 +110,12 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
       Self.debugLog("init start (useMediation=\(useMediation), audioSession=\(enableDefaultAudioSession))")
       BUAdSDKManager.start(asyncCompletionHandler: { success, error in
         DispatchQueue.main.async {
-          let matchesCurrentMode = !Self.useMediationEnabled || useMediation
+          let matchesCurrentMode = !Self.requestedUseMediation || useMediation
           if success {
             Self.sdkInitialized = true
+            if useMediation {
+              Self.useMediationEnabled = true
+            }
             Self.debugLog("init success (sdkVersion=\(BUAdSDKManager.sdkVersion))")
           }
           guard (success && matchesCurrentMode) ||

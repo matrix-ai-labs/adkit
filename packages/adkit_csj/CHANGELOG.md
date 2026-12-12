@@ -1,3 +1,7 @@
+## 0.2.7
+
+* Track confirmed mediation startup separately from requested `useMediation` so retries after a failed or timed-out mediation upgrade still re-run `BUAdSDKManager.start` instead of falsely taking the fast path.
+
 ## 0.2.6
 
 * Ensure `BUAdSDKManager.start` failures during a `useMediation` upgrade propagate immediately to active waiters instead of timing out, and prevent stale non-mediation success callbacks from waking an in-flight mediation upgrade.

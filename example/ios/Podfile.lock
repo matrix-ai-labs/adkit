@@ -1,5 +1,5 @@
 PODS:
-  - adkit_csj (0.2.6):
+  - adkit_csj (0.2.7):
     - Ads-CN/BUAdSDK (~> 7.9.0.5)
     - Ads-CN/CSJMediation-Only (~> 7.9.0.5)
     - Flutter
@@ -39,7 +39,7 @@ EXTERNAL SOURCES:
     :path: Flutter
 
 SPEC CHECKSUMS:
-  adkit_csj: fc16c625daaca680b110b9ff10953e8788997694
+  adkit_csj: 90f7c9ce1aadb5e9c016ca2ae1a9a6af4d626eb7
   adkit_gdt: eb7f8a35666f0efff6dfe2a31855dc2c3493041c
   adkit_ks: 3021434c1f55eefc74770edb6f368ede5b8a5309
   Ads-CN: b8df0694488a620451b706b2a8c555c316659e61
@@ -47,6 +47,6 @@ SPEC CHECKSUMS:
   GDTMobSDK: 1e7818880063ba81fa87762c01cfcfb99779ee06
   KSAdSDK: 6f0755fb9507ae0c5f294376ac2315eed999cadf
 
-PODFILE CHECKSUM: ce2a4dd764e1c7aeed6a7cdc5e61d092b6dc6d32
+PODFILE CHECKSUM: f8c2dcdfb50bb67645580d28a6bf814fca30bdec
 
 COCOAPODS: 1.17.0
