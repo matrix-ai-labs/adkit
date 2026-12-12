@@ -104,11 +104,15 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
       Self.debugLog("init start (useMediation=\(useMediation), audioSession=\(enableDefaultAudioSession))")
       BUAdSDKManager.start(asyncCompletionHandler: { success, error in
         DispatchQueue.main.async {
+          let matchesCurrentMode = !Self.useMediationEnabled || useMediation
           if success {
             Self.sdkInitialized = true
             Self.debugLog("init success (sdkVersion=\(BUAdSDKManager.sdkVersion))")
           }
-          guard success || (Self.initGeneration == generation && !Self.sdkInitialized) else { return }
+          guard (success && matchesCurrentMode) ||
+                  (Self.initGeneration == generation && !Self.pendingInitCompletions.isEmpty) else {
+            return
+          }
           Self.initWatchdog?.cancel()
           Self.initWatchdog = nil
           let waiters = Self.pendingInitCompletions

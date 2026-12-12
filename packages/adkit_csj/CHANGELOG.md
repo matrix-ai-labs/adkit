@@ -1,3 +1,7 @@
+## 0.2.6
+
+* Ensure `BUAdSDKManager.start` failures during a `useMediation` upgrade propagate immediately to active waiters instead of timing out, and prevent stale non-mediation success callbacks from waking an in-flight mediation upgrade.
+
 ## 0.2.5
 
 * Wake active initialization waiters and cancel the watchdog when a late `BUAdSDKManager.start` callback from a prior timed-out attempt succeeds, instead of waiting for another watchdog cycle.
