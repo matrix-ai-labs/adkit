@@ -43,3 +43,7 @@ dart run pigeon --input pigeons/gdt_messages.dart
 - 遵循 [Conventional Commits](https://www.conventionalcommits.org/) 规范（`feat:`、`fix:`、`docs:`、`chore:`、`test:`）。
 - 确保所有公开 API 均包含 `///` Dartdoc 注释（`dart doc` 零警告）。
 - 切勿提交真实的生产环境 App ID、广告位 ID 或私有宿主应用信息。请使用官方测试 ID 或明确占位符（如 `YOUR_APP_ID`）。
+
+## 原生 SDK 升级与发版
+
+维护者可运行 `python3 .agents/skills/sdk-upgrade-release/scripts/check_sdk_versions.py` 检查 CocoaPods Trunk 上游版本，并按项目级 Agent Skill [`.agents/skills/sdk-upgrade-release/SKILL.md`](.agents/skills/sdk-upgrade-release/SKILL.md) 完成升级、iOS 构建校验与 `pub.dev` 发布。

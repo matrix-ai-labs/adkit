@@ -43,3 +43,7 @@ dart run pigeon --input pigeons/gdt_messages.dart
 - Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `test:`).
 - Ensure all public APIs have `///` Dartdoc comments (`dart doc` zero warnings).
 - Never commit real production App IDs, Ad Unit IDs, or private host application details. Use official test IDs or explicit placeholders (`YOUR_APP_ID`).
+
+## Native SDK Upgrades & Releases
+
+Maintainers can check upstream CocoaPods Trunk versions with `python3 .agents/skills/sdk-upgrade-release/scripts/check_sdk_versions.py` and follow the project-level agent skill in [`.agents/skills/sdk-upgrade-release/SKILL.md`](.agents/skills/sdk-upgrade-release/SKILL.md) for upgrades, iOS build verification, and `pub.dev` releases.
