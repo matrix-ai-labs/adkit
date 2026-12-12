@@ -108,7 +108,7 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
             Self.sdkInitialized = true
             Self.debugLog("init success (sdkVersion=\(BUAdSDKManager.sdkVersion))")
           }
-          guard Self.initGeneration == generation else { return }
+          guard success || (Self.initGeneration == generation && !Self.sdkInitialized) else { return }
           Self.initWatchdog?.cancel()
           Self.initWatchdog = nil
           let waiters = Self.pendingInitCompletions

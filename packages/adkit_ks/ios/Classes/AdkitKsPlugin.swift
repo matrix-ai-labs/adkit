@@ -94,7 +94,7 @@ public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
             Self.sdkInitialized = true
             Self.debugLog("init success (sdkVersion=\(KSAdSDKManager.sdkVersion))")
           }
-          guard Self.initGeneration == generation else { return }
+          guard success || (Self.initGeneration == generation && !Self.sdkInitialized) else { return }
           Self.initWatchdog?.cancel()
           Self.initWatchdog = nil
           let waiters = Self.pendingInitCompletions

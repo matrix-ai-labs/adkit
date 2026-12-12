@@ -112,7 +112,7 @@ public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
             Self.sdkInitialized = true
             Self.debugLog("init success (sdkVersion=\(GDTSDKConfig.sdkVersion() ?? "unknown"))")
           }
-          guard Self.initGeneration == generation else { return }
+          guard success || (Self.initGeneration == generation && !Self.sdkInitialized) else { return }
           Self.initWatchdog?.cancel()
           Self.initWatchdog = nil
           let waiters = Self.pendingInitCompletions

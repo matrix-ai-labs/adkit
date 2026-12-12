@@ -1,3 +1,7 @@
+## 0.2.4
+
+* Wake active initialization waiters and cancel the watchdog when a late `GDTSDKConfig.start` callback from a prior timed-out attempt succeeds, instead of waiting for another watchdog cycle.
+
 ## 0.2.3
 
 * Emit `AdShown` on `gdt_rewardVideoAdWillVisible` to avoid `showTimeout` race conditions when `DidExposed` is delayed.

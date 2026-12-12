@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'adkit_csj'
-  s.version          = '0.2.4'
+  s.version          = '0.2.5'
   s.summary          = 'ByteDance CSJ China and GroMore mediation rewarded video adapter for AdKit.'
   s.description      = <<-DESC
 ByteDance CSJ China (Ads-CN / BUAdSDK + CSJMediation-Only) rewarded video adapter for the AdKit mediation core.

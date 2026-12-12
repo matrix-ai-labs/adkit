@@ -1,3 +1,7 @@
+## 0.2.5
+
+* Wake active initialization waiters and cancel the watchdog when a late `BUAdSDKManager.start` callback from a prior timed-out attempt succeeds, instead of waiting for another watchdog cycle.
+
 ## 0.2.4
 
 * Emit `AdShown` on `nativeExpressRewardedVideoAdWillVisible` to avoid `showTimeout` race conditions when `DidVisible` is delayed.
