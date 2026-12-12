@@ -10,7 +10,8 @@
 .history
 .svn/
 .swiftpm/
-.agents/
+.agents/*
+!.agents/skills/
 migrate_working_dir/
 
 # IntelliJ related
