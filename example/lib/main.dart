@@ -7,6 +7,7 @@ import 'package:adkit_gdt/adkit_gdt.dart';
 import 'package:adkit_ks/adkit_ks.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() {
   runApp(const AdKitExampleApp());
@@ -37,6 +38,7 @@ class RewardedDemoPage extends StatefulWidget {
 }
 
 class _RewardedDemoPageState extends State<RewardedDemoPage> {
+  final AdLogBuffer _logBuffer = AdLogBuffer();
   final List<String> _logs = [];
   bool _initialized = false;
   bool _useFake = true;
@@ -85,7 +87,9 @@ class _RewardedDemoPageState extends State<RewardedDemoPage> {
                           'sources': [
                             {
                               'network': 'csj',
-                              'unit_id': 'YOUR_CSJ_HIGH_FLOOR_UNIT_ID',
+                              // GroMore mediation mode (`useMediation: true`) expects
+                              // mediation unit IDs (typically `10`-prefixed).
+                              'unit_id': 'YOUR_CSJ_MEDIATION_HIGH_UNIT_ID',
                               'floor_ecpm': 26000,
                             },
                           ],
@@ -157,7 +161,10 @@ class _RewardedDemoPageState extends State<RewardedDemoPage> {
         ],
       ],
       defaultConfig: config,
-      logger: (record) => _appendLog(record.toString()),
+      logger: (record) {
+        _logBuffer.call(record);
+        _appendLog(record.toString());
+      },
     );
 
     if (mounted) {
@@ -210,6 +217,21 @@ class _RewardedDemoPageState extends State<RewardedDemoPage> {
     }
   }
 
+  Future<void> _copyLogs() async {
+    final text = _logBuffer.exportText();
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Copied ${_logBuffer.records.length} log lines')),
+    );
+  }
+
+  void _clearLogs() {
+    _logBuffer.clear();
+    if (!mounted) return;
+    setState(_logs.clear);
+  }
+
   void _appendLog(String line) {
     if (!mounted) return;
     setState(() {
@@ -259,7 +281,20 @@ class _RewardedDemoPageState extends State<RewardedDemoPage> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text('Logs', style: TextStyle(fontWeight: FontWeight.bold)),
+            Row(
+              children: [
+                const Text(
+                  'Logs',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: _copyLogs,
+                  child: const Text('Copy Logs'),
+                ),
+                TextButton(onPressed: _clearLogs, child: const Text('Clear')),
+              ],
+            ),
             const SizedBox(height: 8),
             Expanded(
               child: ListView.builder(

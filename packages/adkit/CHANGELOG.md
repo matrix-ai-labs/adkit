@@ -1,3 +1,8 @@
+## 0.3.1
+
+* Add `AdLogBuffer` in-memory ring buffer (`maxEntries`, `minLevel`, `onRecord` with exception isolation, and `exportText()` UTC ISO-8601 plain text export) for runtime diagnostics on installed apps.
+* Emit structured, redacted end-to-end debug/info logs across `AdKit` and `RewardedScheduler` (initialization, remote config refresh, privacy sync, warm-up, waterfall tier scheduling, load latency/eCPM/circuit-breaker events, auction settlement, presentation lifecycle, and terminal outcomes) without logging sensitive SSV or transaction ID values.
+
 ## 0.3.0
 
 * **Breaking**: Replace `AdKit.preload()` and `AdCache` with zero-preload `AdKit.warmUp()` to initialize registered native SDKs concurrently without requesting ad inventory or diluting impression rates.

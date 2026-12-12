@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Add zero-overhead `#if DEBUG` `@autoclosure` native lifecycle logs (`[AdKit/GDT]`) for Xcode debugging without logging sensitive identifiers.
+
 ## 0.2.0
 
 * **Breaking**: Update to `adkit: ^0.3.0` and default `GdtAdapter.enableDefaultAudioSession` to `true` (`AVAudioSessionCategoryAmbient` + `DuckOthers`).

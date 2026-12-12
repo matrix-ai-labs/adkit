@@ -44,12 +44,16 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
         return
       }
 
-      if Self.sdkInitialized || BUAdSDKManager.state == .start {
+      let needsMediationUpgrade = useMediation && !BUAdSDKConfiguration.configuration().useMediation
+      if Self.pendingInitCompletions.isEmpty &&
+         (Self.sdkInitialized || BUAdSDKManager.state == .start) &&
+         !needsMediationUpgrade {
         Self.sdkInitialized = true
         Self.useMediationEnabled = BUAdSDKConfiguration.configuration().useMediation
         BUAdSDKConfiguration.configuration().allowModifyAudioSessionSetting = enableDefaultAudioSession
         BUAdSDKManager.allowModifyAudioSessionSetting(enableDefaultAudioSession)
         self.applyPrivacy(privacy)
+        Self.debugLog("init skipped (already started, useMediation=\(Self.useMediationEnabled))")
         completion(.success(()))
         return
       }
@@ -68,6 +72,7 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
       BUAdSDKManager.allowModifyAudioSessionSetting(enableDefaultAudioSession)
       self.applyPrivacy(privacy)
 
+      Self.debugLog("init start (useMediation=\(useMediation), audioSession=\(enableDefaultAudioSession))")
       BUAdSDKManager.start(asyncCompletionHandler: { success, error in
         DispatchQueue.main.async {
           let waiters = Self.pendingInitCompletions
@@ -75,12 +80,14 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
 
           if success {
             Self.sdkInitialized = true
+            Self.debugLog("init success (sdkVersion=\(BUAdSDKManager.sdkVersion))")
             for waiter in waiters {
               waiter(.success(()))
             }
           } else {
             let nsError = error as NSError?
             let mappedCode = Self.classifyInitErrorCode(nsError)
+            Self.debugLog("init failed (code=\(mappedCode), raw=\(nsError?.code ?? -1))")
             let pigeonError = PigeonError(
               code: mappedCode,
               message: nsError?.localizedDescription ?? "BUAdSDKManager.start failed",
@@ -172,6 +179,7 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
       self.ads[adId] = holder
       rewardedAd.delegate = holder
       holder.startLoadWatchdog(timeoutMs: request.timeoutMs)
+      Self.debugLog("load start (unitId=\(trimmedUnitId), timeoutMs=\(request.timeoutMs), mediation=\(Self.useMediationEnabled))")
       rewardedAd.loadData()
     }
   }
@@ -220,6 +228,7 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
 
       holder.markShowing()
       let presented = holder.ad.show(fromRootViewController: rootVC)
+      Self.debugLog("show called (presented=\(presented), hasShown=\(holder.hasShown))")
       if presented || holder.hasShown {
         completion(.success(()))
       } else {
@@ -319,6 +328,12 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
     return Int(value.rounded())
   }
 
+  fileprivate static func debugLog(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("[AdKit/CSJ] %@", message())
+    #endif
+  }
+
   fileprivate static func classifyURLError(_ error: NSError) -> String? {
     if error.domain == NSURLErrorDomain {
       return error.code == NSURLErrorTimedOut ? "timeout" : "network"
@@ -395,6 +410,7 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
       guard let self = self, let completion = self.loadCompletion else { return }
       self.loadCompletion = nil
       self.loadWatchdog = nil
+      AdkitCsjPlugin.debugLog("load watchdog timeout")
       completion(.failure(PigeonError(
         code: "timeout",
         message: "CSJ native ad load timed out",
@@ -422,6 +438,7 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
   func nativeExpressRewardedVideoAdDidLoad(
     _ rewardedVideoAd: BUNativeExpressRewardedVideoAd
   ) {
+    AdkitCsjPlugin.debugLog("delegate DidLoad (mediation=\(useMediation))")
     if useMediation {
       completeLoad(rewardedVideoAd)
     }
@@ -431,6 +448,7 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
     _ rewardedVideoAd: BUNativeExpressRewardedVideoAd,
     with nativeExpressVideoType: BUNativeExpressRewardedVideoAdType
   ) {
+    AdkitCsjPlugin.debugLog("delegate AdType=\(nativeExpressVideoType.rawValue)")
     if !useMediation && nativeExpressVideoType == .purePlayable {
       completeLoad(rewardedVideoAd)
     }
@@ -439,18 +457,21 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
   func nativeExpressRewardedVideoAdDidDownLoadVideo(
     _ rewardedVideoAd: BUNativeExpressRewardedVideoAd
   ) {
+    AdkitCsjPlugin.debugLog("delegate DidDownLoadVideo")
     completeLoad(rewardedVideoAd)
   }
 
   func nativeExpressRewardedVideoAdDidVisible(
     _ rewardedVideoAd: BUNativeExpressRewardedVideoAd
   ) {
+    AdkitCsjPlugin.debugLog("delegate DidVisible")
     emitShownIfNeeded()
   }
 
   func nativeExpressRewardedVideoAdDidClick(
     _ rewardedVideoAd: BUNativeExpressRewardedVideoAd
   ) {
+    AdkitCsjPlugin.debugLog("delegate DidClick")
     emitShownIfNeeded()
     onEvent(CsjAdEventMessage(adId: adId, type: .clicked))
   }
@@ -459,6 +480,7 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
     _ rewardedVideoAd: BUNativeExpressRewardedVideoAd,
     verify: Bool
   ) {
+    AdkitCsjPlugin.debugLog("delegate ServerRewardDidSucceed (verify=\(verify))")
     guard verify, !rewardEmitted else { return }
     rewardEmitted = true
     emitShownIfNeeded()
@@ -481,6 +503,7 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
   func nativeExpressRewardedVideoAdDidClose(
     _ rewardedVideoAd: BUNativeExpressRewardedVideoAd
   ) {
+    AdkitCsjPlugin.debugLog("delegate DidClose")
     guard !isClosed else { return }
     isClosed = true
     onEvent(CsjAdEventMessage(adId: adId, type: .closed))
@@ -563,6 +586,7 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
       userInfo: [NSLocalizedDescriptionKey: "CSJ SDK error"]
     )
     let mappedCode = Self.mapErrorCode(nsError, fallback: fallbackCode)
+    AdkitCsjPlugin.debugLog("delegate error (code=\(mappedCode), raw=\(nsError.code), domain=\(nsError.domain))")
 
     if let completion = loadCompletion {
       loadCompletion = nil

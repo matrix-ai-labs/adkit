@@ -60,7 +60,14 @@ class RewardedScheduler {
   /// Updates privacy preferences and propagates to initialized adapters.
   Future<void> updatePrivacy(AdPrivacy privacy) async {
     _privacy = privacy;
-    for (final network in _initializedAdapters.toList(growable: false)) {
+    final targets = _initializedAdapters.toList(growable: false);
+    _log(
+      AdLogLevel.info,
+      'updatePrivacy: tracking=${privacy.trackingAuthorized} '
+      'gdpr=${privacy.gdprConsent} child=${privacy.childDirected} '
+      'ccpa=${privacy.ccpaDoNotSell} targets=[${targets.join(',')}]',
+    );
+    for (final network in targets) {
       final adapter = _adapters[network];
       if (adapter == null) continue;
       try {
@@ -80,7 +87,18 @@ class RewardedScheduler {
   ///
   /// Errors are caught and logged internally so host screens are never blocked.
   Future<void> warmUp() async {
-    if (!_config.enabled || _adapters.isEmpty) return;
+    if (!_config.enabled || _adapters.isEmpty) {
+      _log(
+        AdLogLevel.debug,
+        'warmUp skipped: enabled=${_config.enabled} adapters=${_adapters.length}',
+      );
+      return;
+    }
+    final startedAt = _now();
+    _log(
+      AdLogLevel.info,
+      'warmUp start: adapters=[${_adapters.keys.join(',')}]',
+    );
     await Future.wait(
       _adapters.values.map((adapter) async {
         try {
@@ -93,6 +111,10 @@ class RewardedScheduler {
           );
         }
       }),
+    );
+    _log(
+      AdLogLevel.info,
+      'warmUp done (${_now().difference(startedAt).inMilliseconds}ms)',
     );
   }
 
@@ -123,6 +145,11 @@ class RewardedScheduler {
           outcomeCompleter.complete(outcome);
         }
       } catch (e) {
+        _log(
+          AdLogLevel.error,
+          '[$sessionId] outcome=AdFailed (unexpected scheduler error)',
+          error: e,
+        );
         final outcome = AdFailed(
           error: AdError(
             code: AdErrorCode.internal,
@@ -163,10 +190,18 @@ class RewardedScheduler {
     Duration elapsed() => _now().difference(startedAt);
 
     if (_isShowing) {
+      _log(
+        AdLogLevel.warning,
+        '[$sessionId] showRewarded unavailable: placement=$placement reason=busy',
+      );
       return AdUnavailable(reason: UnavailableReason.busy, waited: elapsed());
     }
 
     if (!_config.enabled) {
+      _log(
+        AdLogLevel.info,
+        '[$sessionId] showRewarded unavailable: placement=$placement reason=disabled',
+      );
       return AdUnavailable(
         reason: UnavailableReason.disabled,
         waited: elapsed(),
@@ -175,6 +210,10 @@ class RewardedScheduler {
 
     final placementConfig = _config.resolvePlacement(placement);
     if (placementConfig == null) {
+      _log(
+        AdLogLevel.warning,
+        '[$sessionId] showRewarded unavailable: placement=$placement reason=noMatchingRoute (unknown placement)',
+      );
       return AdUnavailable(
         reason: UnavailableReason.noMatchingRoute,
         waited: elapsed(),
@@ -183,6 +222,10 @@ class RewardedScheduler {
 
     final route = placementConfig.matchRoute(platform: _platform);
     if (route == null) {
+      _log(
+        AdLogLevel.warning,
+        '[$sessionId] showRewarded unavailable: placement=$placement reason=noMatchingRoute (platform=$_platform)',
+      );
       return AdUnavailable(
         reason: UnavailableReason.noMatchingRoute,
         waited: elapsed(),
@@ -191,6 +234,16 @@ class RewardedScheduler {
 
     _isShowing = true;
     try {
+      final hasSSV =
+          verification != null &&
+          ((verification.userId?.isNotEmpty ?? false) ||
+              (verification.customData?.isNotEmpty ?? false));
+      _log(
+        AdLogLevel.info,
+        '[$sessionId] showRewarded start: placement=$placement '
+        'tiers=${route.tiers.length} totalTimeout=${placementConfig.totalTimeout.inMilliseconds}ms '
+        'hasSSV=$hasSSV',
+      );
       _telemetry(
         sessionId: sessionId,
         name: 'sessionStart',
@@ -206,6 +259,10 @@ class RewardedScheduler {
         final remainingTotal = placementConfig.totalTimeout - elapsed();
         if (remainingTotal <= Duration.zero) {
           totalBudgetExhausted = true;
+          _log(
+            AdLogLevel.warning,
+            '[$sessionId] total timeout exhausted before tier=$tierIndex',
+          );
           break;
         }
 
@@ -214,6 +271,11 @@ class RewardedScheduler {
             tier.loadTimeout < remainingTotal
                 ? tier.loadTimeout
                 : remainingTotal;
+        _log(
+          AdLogLevel.debug,
+          '[$sessionId] tier $tierIndex start: parallel=${tier.parallel} '
+          'timeout=${tierTimeout.inMilliseconds}ms sources=${tier.sources.length}',
+        );
 
         final tierResult =
             tier.parallel
@@ -242,7 +304,10 @@ class RewardedScheduler {
           continue;
         }
 
-        final winner = await _selectWinnerAndSettleTier(tierResult.loaded);
+        final winner = await _selectWinnerAndSettleTier(
+          tierResult.loaded,
+          sessionId: sessionId,
+        );
 
         final presentResult = await _presentSingleAd(
           ad: winner,
@@ -265,6 +330,12 @@ class RewardedScheduler {
             );
         lastShowError = showError;
         lastFailedShowSource = winner.source;
+        _log(
+          AdLogLevel.warning,
+          '[$sessionId] showFailed ${winner.source.key} '
+          'code=${showError.code.name} netCode=${showError.networkCode} '
+          'msg=${showError.message}',
+        );
         emitEvent(AdAttemptFailed(source: winner.source, error: showError));
         _telemetry(
           sessionId: sessionId,
@@ -279,6 +350,11 @@ class RewardedScheduler {
       }
 
       if (lastShowError != null) {
+        _log(
+          AdLogLevel.warning,
+          '[$sessionId] outcome=AdFailed source=${lastFailedShowSource?.key} '
+          'code=${lastShowError.code.name} waited=${elapsed().inMilliseconds}ms',
+        );
         _telemetry(
           sessionId: sessionId,
           name: 'sessionOutcome',
@@ -304,6 +380,11 @@ class RewardedScheduler {
           sessionTimedOut
               ? UnavailableReason.timeout
               : UnavailableReason.noFill;
+      _log(
+        AdLogLevel.info,
+        '[$sessionId] outcome=AdUnavailable reason=${reason.name} '
+        'attempts=${attempts.length} waited=${elapsed().inMilliseconds}ms',
+      );
       _telemetry(
         sessionId: sessionId,
         name: 'sessionOutcome',
@@ -381,6 +462,10 @@ class RewardedScheduler {
     for (final sourceConfig in tier.sources) {
       final remaining = timeout - _now().difference(startedAt);
       if (remaining <= Duration.zero) {
+        _log(
+          AdLogLevel.debug,
+          '[$sessionId] tier $tierIndex timeout exhausted, skipping remaining sources',
+        );
         break;
       }
 
@@ -427,6 +512,11 @@ class RewardedScheduler {
         error.code,
         _config.circuitBreaker,
       );
+      _log(
+        AdLogLevel.warning,
+        '[$sessionId] load fail ${source.key} '
+        '(code=invalidConfig, msg=${error.message})',
+      );
       emitEvent(AdAttemptFailed(source: source, error: error));
       return _SingleLoadResult(
         attempt: AdAttempt(
@@ -439,6 +529,11 @@ class RewardedScheduler {
     }
 
     emitEvent(AdLoading(source));
+    _log(
+      AdLogLevel.debug,
+      '[$sessionId] load start ${source.key} '
+      '(tier=${source.tierIndex}, timeout=${timeout.inMilliseconds}ms)',
+    );
     _telemetry(
       sessionId: sessionId,
       name: 'attemptStart',
@@ -466,6 +561,11 @@ class RewardedScheduler {
 
       final latency = _now().difference(startedAt);
       _circuitBreaker.recordSuccess(source.key);
+      _log(
+        AdLogLevel.info,
+        '[$sessionId] load ok ${source.key} '
+        '(ecpm=${ad.ecpm}, ${latency.inMilliseconds}ms)',
+      );
       emitEvent(AdLoaded(source));
       _telemetry(
         sessionId: sessionId,
@@ -497,6 +597,17 @@ class RewardedScheduler {
         error.code,
         _config.circuitBreaker,
       );
+      _log(
+        AdLogLevel.warning,
+        '[$sessionId] load fail ${source.key} '
+        '(code=timeout, ${latency.inMilliseconds}ms)',
+      );
+      if (_circuitBreaker.isOpen(source.key)) {
+        _log(
+          AdLogLevel.warning,
+          '[$sessionId] circuit tripped for ${source.key}',
+        );
+      }
       emitEvent(AdAttemptFailed(source: source, error: error));
       _telemetry(
         sessionId: sessionId,
@@ -523,6 +634,18 @@ class RewardedScheduler {
         e.error.code,
         _config.circuitBreaker,
       );
+      _log(
+        AdLogLevel.warning,
+        '[$sessionId] load fail ${source.key} '
+        '(code=${e.error.code.name}, netCode=${e.error.networkCode}, '
+        '${latency.inMilliseconds}ms, msg=${e.error.message})',
+      );
+      if (_circuitBreaker.isOpen(source.key)) {
+        _log(
+          AdLogLevel.warning,
+          '[$sessionId] circuit tripped for ${source.key}',
+        );
+      }
       emitEvent(AdAttemptFailed(source: source, error: e.error));
       _telemetry(
         sessionId: sessionId,
@@ -554,6 +677,18 @@ class RewardedScheduler {
         error.code,
         _config.circuitBreaker,
       );
+      _log(
+        AdLogLevel.error,
+        '[$sessionId] load fail ${source.key} '
+        '(code=internal, ${latency.inMilliseconds}ms)',
+        error: e,
+      );
+      if (_circuitBreaker.isOpen(source.key)) {
+        _log(
+          AdLogLevel.warning,
+          '[$sessionId] circuit tripped for ${source.key}',
+        );
+      }
       emitEvent(AdAttemptFailed(source: source, error: error));
       _telemetry(
         sessionId: sessionId,
@@ -580,12 +715,21 @@ class RewardedScheduler {
   /// and disposes all non-winners, and awaits win notification on the winner
   /// right before `show()`.
   Future<LoadedRewardedAd> _selectWinnerAndSettleTier(
-    List<LoadedRewardedAd> loaded,
-  ) async {
+    List<LoadedRewardedAd> loaded, {
+    required String sessionId,
+  }) async {
     assert(loaded.isNotEmpty);
     if (loaded.length == 1) {
       final sole = loaded.first;
+      _log(
+        AdLogLevel.debug,
+        '[$sessionId] winner ${sole.source.key} (ecpm=${sole.ecpm}, losers=0)',
+      );
       if (_hasPositiveEcpm(sole)) {
+        _log(
+          AdLogLevel.debug,
+          '[$sessionId] bid report win ${sole.source.key}',
+        );
         await _safeReportBid(sole, win: true);
       }
       return sole;
@@ -601,16 +745,29 @@ class RewardedScheduler {
     final winner = sorted.first;
     final winnerScore = _positivePriceOf(winner);
     final runnerUpScore = _positivePriceOf(sorted[1]);
+    _log(
+      AdLogLevel.debug,
+      '[$sessionId] winner ${winner.source.key} '
+      '(ecpm=${winner.ecpm}, losers=${sorted.length - 1})',
+    );
 
     for (var i = 1; i < sorted.length; i++) {
       final loser = sorted[i];
       if (_hasPositiveEcpm(loser)) {
+        _log(
+          AdLogLevel.debug,
+          '[$sessionId] bid report loss ${loser.source.key} (secondPrice=$winnerScore)',
+        );
         await _safeReportBid(loser, win: false, secondPrice: winnerScore);
       }
       await _safeDispose(loser);
     }
 
     if (_hasPositiveEcpm(winner)) {
+      _log(
+        AdLogLevel.debug,
+        '[$sessionId] bid report win ${winner.source.key} (secondPrice=$runnerUpScore)',
+      );
       await _safeReportBid(winner, win: true, secondPrice: runnerUpScore);
     }
 
@@ -676,6 +833,11 @@ class RewardedScheduler {
 
     final showTimer = Timer(showTimeout, () {
       if (!shown && !completer.isCompleted) {
+        _log(
+          AdLogLevel.warning,
+          '[$sessionId] showTimeout ${ad.source.key} '
+          '(${showTimeout.inMilliseconds}ms)',
+        );
         completer.complete(
           const _PresentResult(
             showError: AdError(
@@ -692,6 +854,11 @@ class RewardedScheduler {
       shown = true;
       shownAt = _now();
       showTimer.cancel();
+      _log(
+        AdLogLevel.info,
+        '[$sessionId] adShown ${ad.source.key} '
+        '(${shownAt!.difference(startedAt).inMilliseconds}ms)',
+      );
       emitEvent(AdShown(ad.source));
       _telemetry(
         sessionId: sessionId,
@@ -708,6 +875,10 @@ class RewardedScheduler {
       final waited = _now().difference(startedAt);
       final watchMs =
           shownAt != null ? _now().difference(shownAt!).inMilliseconds : 0;
+      _log(
+        AdLogLevel.info,
+        '[$sessionId] adClosed ${ad.source.key} (watch=${watchMs}ms)',
+      );
       _telemetry(
         sessionId: sessionId,
         name: 'adClosed',
@@ -724,6 +895,11 @@ class RewardedScheduler {
                 networkTransId: networkTransId,
               )
               : AdDismissed(source: ad.source, waited: waited);
+      _log(
+        AdLogLevel.info,
+        '[$sessionId] outcome=${rewarded ? 'RewardEarned' : 'AdDismissed'} '
+        'source=${ad.source.key} waited=${waited.inMilliseconds}ms',
+      );
       _telemetry(
         sessionId: sessionId,
         name: 'sessionOutcome',
@@ -737,6 +913,7 @@ class RewardedScheduler {
     }
 
     try {
+      _log(AdLogLevel.info, '[$sessionId] show start ${ad.source.key}');
       sub = ad.show().listen(
         (event) {
           switch (event) {
@@ -744,12 +921,18 @@ class RewardedScheduler {
               markShownIfNeeded();
             case AdClicked():
               markShownIfNeeded();
+              _log(AdLogLevel.info, '[$sessionId] adClicked ${ad.source.key}');
               emitEvent(event);
             case AdRewarded(networkTransId: final txId):
               markShownIfNeeded();
               if (!rewarded) {
                 rewarded = true;
                 networkTransId = txId;
+                _log(
+                  AdLogLevel.info,
+                  '[$sessionId] adRewarded ${ad.source.key} '
+                  '(hasTransId=${txId != null && txId.isNotEmpty})',
+                );
                 emitEvent(event);
                 _telemetry(
                   sessionId: sessionId,
@@ -856,11 +1039,18 @@ class RewardedScheduler {
     final existing = _adapterInitFutures[adapter.network];
     if (existing != null) return existing;
 
+    final startedAt = _now();
     final privacyAtStart = _privacy;
+    _log(AdLogLevel.debug, 'adapter init start: ${adapter.network}');
     final future = adapter
         .initialize(privacyAtStart)
         .then((_) async {
           _initializedAdapters.add(adapter.network);
+          _log(
+            AdLogLevel.info,
+            'adapter init done: ${adapter.network} '
+            '(${_now().difference(startedAt).inMilliseconds}ms)',
+          );
           if (_privacy != privacyAtStart) {
             try {
               await adapter.updatePrivacy(_privacy);
@@ -871,6 +1061,12 @@ class RewardedScheduler {
         })
         .catchError((Object error) {
           _adapterInitFutures.remove(adapter.network);
+          _log(
+            AdLogLevel.warning,
+            'adapter init failed: ${adapter.network} '
+            '(${_now().difference(startedAt).inMilliseconds}ms)',
+            error: error,
+          );
           if (error is AdLoadException) {
             throw error;
           }

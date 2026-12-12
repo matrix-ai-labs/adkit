@@ -58,6 +58,7 @@ public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
       config.appId = trimmedAppId
       self.applyPrivacy(privacy, to: config)
 
+      Self.debugLog("init start")
       KSAdSDKManager.start { success, error in
         DispatchQueue.main.async {
           let waiters = Self.pendingInitCompletions
@@ -65,12 +66,14 @@ public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
 
           if success {
             Self.sdkInitialized = true
+            Self.debugLog("init success (sdkVersion=\(KSAdSDKManager.sdkVersion))")
             for waiter in waiters {
               waiter(.success(()))
             }
           } else {
             let nsError = error as NSError?
             let mappedCode = nsError.flatMap(Self.classifyURLError) ?? "invalid_config"
+            Self.debugLog("init failed (code=\(mappedCode), raw=\(nsError?.code ?? -1))")
             let pigeonError = PigeonError(
               code: mappedCode,
               message: nsError?.localizedDescription ?? "KSAdSDKManager.start failed",
@@ -165,6 +168,7 @@ public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
       rewardedAd.delegate = holder
       self.ads[adId] = holder
       holder.startLoadWatchdog(timeoutMs: request.timeoutMs)
+      Self.debugLog("load start (unitId=\(trimmedUnitId), timeoutMs=\(request.timeoutMs))")
       rewardedAd.loadData()
     }
   }
@@ -213,6 +217,7 @@ public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
 
       holder.markShowing()
       let shown = holder.ad.show(fromRootViewController: rootVC)
+      Self.debugLog("show called (presented=\(shown), hasShown=\(holder.hasShown))")
       if !shown && !holder.hasShown {
         self.releaseAd(adId)
         completion(.failure(PigeonError(
@@ -298,6 +303,12 @@ public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
     return Int(value.rounded())
   }
 
+  fileprivate static func debugLog(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("[AdKit/KS] %@", message())
+    #endif
+  }
+
   fileprivate static func classifyURLError(_ error: NSError) -> String? {
     if error.domain == NSURLErrorDomain {
       return error.code == NSURLErrorTimedOut ? "timeout" : "network"
@@ -364,6 +375,7 @@ private final class KsAdHolder: NSObject, KSRewardedVideoAdDelegate {
       guard let self = self, let completion = self.loadCompletion else { return }
       self.loadCompletion = nil
       self.loadWatchdog = nil
+      AdkitKsPlugin.debugLog("load watchdog timeout")
       completion(.failure(PigeonError(
         code: "timeout",
         message: "KS native ad load timed out",
@@ -389,6 +401,7 @@ private final class KsAdHolder: NSObject, KSRewardedVideoAdDelegate {
   }
 
   func rewardedVideoAdVideoDidLoad(_ rewardedVideoAd: KSRewardedVideoAd) {
+    AdkitKsPlugin.debugLog("delegate VideoDidLoad (ecpm=\(rewardedVideoAd.ecpm))")
     guard let completion = loadCompletion else { return }
     loadCompletion = nil
     loadWatchdog?.cancel()
@@ -402,6 +415,7 @@ private final class KsAdHolder: NSObject, KSRewardedVideoAdDelegate {
 
   func rewardedVideoAd(_ rewardedVideoAd: KSRewardedVideoAd, didFailWithError error: Error?) {
     let nsError = error as NSError?
+    AdkitKsPlugin.debugLog("delegate didFailWithError (raw=\(nsError?.code ?? -1), domain=\(nsError?.domain ?? "nil"))")
     if let completion = loadCompletion {
       let mapped = Self.mapError(nsError, fallback: nil)
       loadCompletion = nil
@@ -428,10 +442,12 @@ private final class KsAdHolder: NSObject, KSRewardedVideoAdDelegate {
   }
 
   func rewardedVideoAdDidVisible(_ rewardedVideoAd: KSRewardedVideoAd) {
+    AdkitKsPlugin.debugLog("delegate DidVisible")
     emitShownIfNeeded()
   }
 
   func rewardedVideoAdDidClick(_ rewardedVideoAd: KSRewardedVideoAd) {
+    AdkitKsPlugin.debugLog("delegate DidClick")
     emitShownIfNeeded()
     onEvent(KsAdEventMessage(adId: adId, type: .clicked))
   }
@@ -461,6 +477,7 @@ private final class KsAdHolder: NSObject, KSRewardedVideoAdDelegate {
   }
 
   func rewardedVideoAdDidClose(_ rewardedVideoAd: KSRewardedVideoAd) {
+    AdkitKsPlugin.debugLog("delegate DidClose")
     guard !isClosed else { return }
     isClosed = true
     onEvent(KsAdEventMessage(adId: adId, type: .closed))
@@ -491,6 +508,7 @@ private final class KsAdHolder: NSObject, KSRewardedVideoAdDelegate {
   }
 
   private func emitRewardIfNeeded(hasReward: Bool, transId: String?) {
+    AdkitKsPlugin.debugLog("delegate reward (hasReward=\(hasReward), hasTransId=\(transId != nil))")
     guard hasReward, !rewardEmitted else { return }
     rewardEmitted = true
     emitShownIfNeeded()

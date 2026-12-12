@@ -76,6 +76,7 @@ public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
         Self.appIdRegistered = true
       }
 
+      Self.debugLog("init start (audioSession=\(enableDefaultAudioSession))")
       GDTSDKConfig.start { success, error in
         DispatchQueue.main.async {
           let waiters = Self.pendingInitCompletions
@@ -83,12 +84,14 @@ public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
 
           if success {
             Self.sdkInitialized = true
+            Self.debugLog("init success (sdkVersion=\(GDTSDKConfig.sdkVersion() ?? "unknown"))")
             for waiter in waiters {
               waiter(.success(()))
             }
           } else {
             let nsError = error as NSError?
             let mappedCode = nsError.flatMap(Self.classifyURLError) ?? "invalid_config"
+            Self.debugLog("init failed (code=\(mappedCode), raw=\(nsError?.code ?? -1))")
             let pigeonError = PigeonError(
               code: mappedCode,
               message: nsError?.localizedDescription ?? "GDTSDKConfig.start failed",
@@ -180,6 +183,7 @@ public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
       self.ads[adId] = holder
       rewardedAd.delegate = holder
       holder.startLoadWatchdog(timeoutMs: request.timeoutMs)
+      Self.debugLog("load start (unitId=\(trimmedUnitId), timeoutMs=\(request.timeoutMs))")
       rewardedAd.load()
     }
   }
@@ -228,6 +232,7 @@ public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
 
       holder.markShowing()
       let presented = holder.ad.show(fromRootViewController: rootVC)
+      Self.debugLog("show called (presented=\(presented), hasShown=\(holder.hasShown))")
       if presented || holder.hasShown {
         completion(.success(()))
       } else {
@@ -306,6 +311,12 @@ public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
     return Int(value.rounded())
   }
 
+  fileprivate static func debugLog(_ message: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("[AdKit/GDT] %@", message())
+    #endif
+  }
+
   fileprivate static func classifyURLError(_ error: NSError) -> String? {
     if error.domain == NSURLErrorDomain {
       return error.code == NSURLErrorTimedOut ? "timeout" : "network"
@@ -372,6 +383,7 @@ private final class GdtAdHolder: NSObject, GDTRewardedVideoAdDelegate {
       guard let self = self, let completion = self.loadCompletion else { return }
       self.loadCompletion = nil
       self.loadWatchdog = nil
+      AdkitGdtPlugin.debugLog("load watchdog timeout")
       completion(.failure(PigeonError(
         code: "timeout",
         message: "GDT native ad load timed out",
@@ -397,6 +409,7 @@ private final class GdtAdHolder: NSObject, GDTRewardedVideoAdDelegate {
   }
 
   func gdt_rewardVideoAdDidLoad(_ rewardedVideoAd: GDTRewardVideoAd) {
+    AdkitGdtPlugin.debugLog("delegate DidLoad (rewardAdType=\(rewardedVideoAd.rewardAdType().rawValue))")
     // Page-browsing rewarded ads (GDTRewardAdTypePage) have no video stream to
     // download and are ready immediately upon DidLoad.
     if rewardedVideoAd.rewardAdType() == .page {
@@ -405,14 +418,17 @@ private final class GdtAdHolder: NSObject, GDTRewardedVideoAdDelegate {
   }
 
   func gdt_rewardVideoAdVideoDidLoad(_ rewardedVideoAd: GDTRewardVideoAd) {
+    AdkitGdtPlugin.debugLog("delegate VideoDidLoad (ecpm=\(rewardedVideoAd.eCPM()))")
     completeLoad(rewardedVideoAd)
   }
 
   func gdt_rewardVideoAdDidExposed(_ rewardedVideoAd: GDTRewardVideoAd) {
+    AdkitGdtPlugin.debugLog("delegate DidExposed")
     emitShownIfNeeded()
   }
 
   func gdt_rewardVideoAdDidClicked(_ rewardedVideoAd: GDTRewardVideoAd) {
+    AdkitGdtPlugin.debugLog("delegate DidClicked")
     emitShownIfNeeded()
     onEvent(GdtAdEventMessage(adId: adId, type: .clicked))
   }
@@ -422,6 +438,7 @@ private final class GdtAdHolder: NSObject, GDTRewardedVideoAdDelegate {
     _ adInstance: (any GDTAdProtocol)?,
     info: [AnyHashable: Any]?
   ) {
+    AdkitGdtPlugin.debugLog("delegate DidRewardEffective (hasTransId=\(Self.nonEmptyString(info?["GDT_TRANS_ID"]) != nil))")
     guard !rewardEmitted else { return }
     rewardEmitted = true
     emitShownIfNeeded()
@@ -434,6 +451,7 @@ private final class GdtAdHolder: NSObject, GDTRewardedVideoAdDelegate {
   }
 
   func gdt_rewardVideoAdDidClose(_ rewardedVideoAd: GDTRewardVideoAd) {
+    AdkitGdtPlugin.debugLog("delegate DidClose")
     guard !isClosed else { return }
     isClosed = true
     onEvent(GdtAdEventMessage(adId: adId, type: .closed))
@@ -441,6 +459,7 @@ private final class GdtAdHolder: NSObject, GDTRewardedVideoAdDelegate {
 
   func gdt_rewardVideoAd(_ rewardedVideoAd: GDTRewardVideoAd, didFailWithError error: Error) {
     let nsError = error as NSError
+    AdkitGdtPlugin.debugLog("delegate didFailWithError (raw=\(nsError.code), domain=\(nsError.domain))")
     if let completion = loadCompletion {
       let mappedCode = Self.mapErrorCode(nsError, fallback: nil)
       loadCompletion = nil

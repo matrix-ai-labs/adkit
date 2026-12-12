@@ -72,6 +72,7 @@ class AdKit {
     () async {
       try {
         var initialConfig = defaultConfig;
+        var configSource = 'default';
         if (configCache != null) {
           try {
             final cachedJson = await configCache.read();
@@ -79,6 +80,7 @@ class AdKit {
               final cachedConfig = AdKitConfig.fromJson(cachedJson);
               if (cachedConfig.version >= defaultConfig.version) {
                 initialConfig = cachedConfig;
+                configSource = 'cache';
               }
             }
           } catch (e) {
@@ -98,9 +100,10 @@ class AdKit {
           for (final adapter in adapters) adapter.network: adapter,
         };
 
+        final resolvedPlatform = platformOverride ?? _detectPlatform();
         final scheduler = RewardedScheduler(
           adapters: adapterMap,
-          platform: platformOverride ?? _detectPlatform(),
+          platform: resolvedPlatform,
           initialPrivacy: privacy,
           initialConfig: initialConfig,
           onEvent: onEvent,
@@ -124,6 +127,18 @@ class AdKit {
         }
 
         _instance = hub;
+        _safeCallLogger(
+          logger,
+          AdLogRecord(
+            level: AdLogLevel.info,
+            message:
+                'init done: version=${initialConfig.version} '
+                'enabled=${initialConfig.enabled} platform=$resolvedPlatform '
+                'source=$configSource '
+                'adapters=[${adapterMap.keys.join(',')}]',
+            timestamp: clock(),
+          ),
+        );
         completer.complete(hub);
 
         // Kick off non-blocking remote config refresh.
@@ -155,6 +170,16 @@ class AdKit {
       final json = await fetcher();
       final parsed = AdKitConfig.fromJson(json);
       if (parsed.version < _scheduler.config.version) {
+        _safeCallLogger(
+          _logger,
+          AdLogRecord(
+            level: AdLogLevel.debug,
+            message:
+                'refreshConfig skipped: remoteVersion=${parsed.version} '
+                '< currentVersion=${_scheduler.config.version}',
+            timestamp: _now(),
+          ),
+        );
         return false;
       }
       _scheduler.updateConfig(parsed);

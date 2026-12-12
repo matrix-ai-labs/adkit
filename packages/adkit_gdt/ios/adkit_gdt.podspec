@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'adkit_gdt'
-  s.version          = '0.2.0'
+  s.version          = '0.2.1'
   s.summary          = 'Tencent GDT rewarded video adapter for AdKit.'
   s.description      = <<-DESC
 Tencent GDT (GDTMobSDK) rewarded video adapter for the AdKit mediation core.

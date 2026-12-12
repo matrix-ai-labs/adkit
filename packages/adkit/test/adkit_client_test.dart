@@ -358,4 +358,111 @@ void main() {
       expect(AdKit.instance.config.resolvePlacement('old_placement'), isNull);
     },
   );
+
+  test(
+    'AdLogBuffer enforces ring capacity, minLevel, isolation, and exportText',
+    () {
+      var forwarded = 0;
+      final buffer = AdLogBuffer(
+        maxEntries: 2,
+        minLevel: AdLogLevel.info,
+        onRecord: (_) {
+          forwarded += 1;
+          throw StateError('host sink error');
+        },
+      );
+      final t0 = DateTime.utc(2026, 1, 1, 0, 0, 0);
+      buffer(
+        AdLogRecord(level: AdLogLevel.debug, message: 'skip', timestamp: t0),
+      );
+      buffer(
+        AdLogRecord(level: AdLogLevel.info, message: 'first', timestamp: t0),
+      );
+      buffer(
+        AdLogRecord(
+          level: AdLogLevel.warning,
+          message: 'second',
+          timestamp: t0,
+        ),
+      );
+      buffer(
+        AdLogRecord(level: AdLogLevel.error, message: 'third', timestamp: t0),
+      );
+
+      expect(forwarded, 3);
+      expect(buffer.records.map((r) => r.message), ['second', 'third']);
+      final exported = buffer.exportText();
+      expect(exported, contains('2026-01-01T00:00:00.000Z [WARNING] second'));
+      expect(exported, contains('2026-01-01T00:00:00.000Z [ERROR] third'));
+
+      buffer.clear();
+      expect(buffer.records, isEmpty);
+      expect(buffer.exportText(), isEmpty);
+    },
+  );
+
+  test(
+    'emits end-to-end debug logs without leaking SSV userId, customData, or transId',
+    () async {
+      final buffer = AdLogBuffer();
+      final adapter = FakeRewardedAdapter(
+        defaultBehavior: const FakeAdBehavior(
+          ecpm: 3200,
+          networkTransId: 'secret_tx_999',
+        ),
+      );
+      final cfg = AdKitConfig.fromJson({
+        'version': 1,
+        'enabled': true,
+        'placements': {
+          'reward_main': {
+            'routes': [
+              {
+                'when': {
+                  'platform': ['ios'],
+                },
+                'tiers': [
+                  {
+                    'sources': [
+                      {'network': 'fake', 'unit_id': 'u_1'},
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      });
+
+      await AdKit.initialize(
+        adapters: [adapter],
+        defaultConfig: cfg,
+        platformOverride: 'ios',
+        logger: buffer.call,
+      );
+      await AdKit.instance.warmUp();
+      final session = AdKit.instance.showRewarded(
+        placement: 'reward_main',
+        verification: const ServerSideVerification(
+          userId: 'secret_user_123',
+          customData: 'secret_ticket_456',
+        ),
+      );
+      final outcome = await session.outcome;
+      expect(outcome, isA<RewardEarned>());
+
+      final text = buffer.exportText();
+      expect(text, contains('init done:'));
+      expect(text, contains('warmUp start:'));
+      expect(text, contains('showRewarded start:'));
+      expect(text, contains('load ok fake:u_1'));
+      expect(text, contains('adShown fake:u_1'));
+      expect(text, contains('adRewarded fake:u_1 (hasTransId=true)'));
+      expect(text, contains('outcome=RewardEarned'));
+      // Hard privacy redaction assertions:
+      expect(text, isNot(contains('secret_user_123')));
+      expect(text, isNot(contains('secret_ticket_456')));
+      expect(text, isNot(contains('secret_tx_999')));
+    },
+  );
 }

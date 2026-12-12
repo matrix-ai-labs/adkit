@@ -1,3 +1,8 @@
+## 0.2.2
+
+* Re-trigger `BUAdSDKManager.start` when upgrading `useMediation` from `false` to `true` (guarded by `pendingInitCompletions.isEmpty` to prevent concurrent early returns).
+* Add zero-overhead `#if DEBUG` `@autoclosure` native lifecycle logs (`[AdKit/CSJ]`) for Xcode debugging without logging sensitive identifiers.
+
 ## 0.2.1
 
 * Upgrade iOS `Ads-CN/BUAdSDK` and `Ads-CN/CSJMediation-Only` dependency constraints to `~> 7.9.0.5` (verified with `7.9.0.5`).

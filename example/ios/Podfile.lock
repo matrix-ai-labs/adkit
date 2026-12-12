@@ -1,12 +1,12 @@
 PODS:
-  - adkit_csj (0.2.1):
+  - adkit_csj (0.2.2):
     - Ads-CN/BUAdSDK (~> 7.9.0.5)
     - Ads-CN/CSJMediation-Only (~> 7.9.0.5)
     - Flutter
-  - adkit_gdt (0.2.0):
+  - adkit_gdt (0.2.1):
     - Flutter
     - GDTMobSDK (~> 4.16.12)
-  - adkit_ks (0.2.0):
+  - adkit_ks (0.2.1):
     - Flutter
     - KSAdSDK (~> 5.10.20.1)
   - Ads-CN/BUAdSDK (7.9.0.5)
@@ -39,9 +39,9 @@ EXTERNAL SOURCES:
     :path: Flutter
 
 SPEC CHECKSUMS:
-  adkit_csj: 069f0f10cd2d35ac1e401e429ee51e95e2900ec2
-  adkit_gdt: a0152dda06c90624684f5711f5ad845199c53d92
-  adkit_ks: 34dc9cab38117707abc8cd253333cc4d3e55baf2
+  adkit_csj: 34fea16192f57abb1a9525acebf1793b4ebb0ef3
+  adkit_gdt: a6d8e14197d1ddafea4a13118c09545e21d4a9bc
+  adkit_ks: a9c4c8a8e042050452c1dc4c8ef2919accc4fd59
   Ads-CN: b8df0694488a620451b706b2a8c555c316659e61
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   GDTMobSDK: 1e7818880063ba81fa87762c01cfcfb99779ee06
