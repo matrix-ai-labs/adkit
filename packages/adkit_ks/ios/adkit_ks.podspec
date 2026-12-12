@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'adkit_ks'
-  s.version          = '0.2.2'
+  s.version          = '0.2.3'
   s.summary          = 'Kuaishou Alliance rewarded video adapter for AdKit.'
   s.description      = <<-DESC
 Kuaishou Alliance (KSAdSDK) rewarded video adapter for the AdKit mediation core.

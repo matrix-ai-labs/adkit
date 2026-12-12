@@ -5,7 +5,10 @@ import UIKit
 public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
   private static var appIdRegistered = false
   private static var sdkInitialized = false
+  private static var initGeneration: UInt64 = 0
+  private static var initWatchdog: DispatchWorkItem?
   private static var pendingInitCompletions: [(Result<Void, Error>) -> Void] = []
+  private static let initTimeoutSeconds = 15
 
   private var flutterApi: GdtFlutterApi?
   private var ads: [String: GdtAdHolder] = [:]
@@ -76,15 +79,46 @@ public class AdkitGdtPlugin: NSObject, FlutterPlugin, GdtHostApi {
         Self.appIdRegistered = true
       }
 
+      Self.initGeneration &+= 1
+      let generation = Self.initGeneration
+      Self.initWatchdog?.cancel()
+      let watchdog = DispatchWorkItem {
+        guard Self.initGeneration == generation, !Self.pendingInitCompletions.isEmpty else {
+          return
+        }
+        Self.initWatchdog = nil
+        let waiters = Self.pendingInitCompletions
+        Self.pendingInitCompletions.removeAll()
+        Self.debugLog("init watchdog timeout (\(Self.initTimeoutSeconds)s)")
+        let timeoutError = PigeonError(
+          code: "timeout",
+          message: "GDT SDK initialization timed out",
+          details: nil
+        )
+        for waiter in waiters {
+          waiter(.failure(timeoutError))
+        }
+      }
+      Self.initWatchdog = watchdog
+      DispatchQueue.main.asyncAfter(
+        deadline: .now() + .seconds(Self.initTimeoutSeconds),
+        execute: watchdog
+      )
+
       Self.debugLog("init start (audioSession=\(enableDefaultAudioSession))")
       GDTSDKConfig.start { success, error in
         DispatchQueue.main.async {
+          if success {
+            Self.sdkInitialized = true
+            Self.debugLog("init success (sdkVersion=\(GDTSDKConfig.sdkVersion() ?? "unknown"))")
+          }
+          guard Self.initGeneration == generation else { return }
+          Self.initWatchdog?.cancel()
+          Self.initWatchdog = nil
           let waiters = Self.pendingInitCompletions
           Self.pendingInitCompletions.removeAll()
 
           if success {
-            Self.sdkInitialized = true
-            Self.debugLog("init success (sdkVersion=\(GDTSDKConfig.sdkVersion() ?? "unknown"))")
             for waiter in waiters {
               waiter(.success(()))
             }
@@ -420,6 +454,11 @@ private final class GdtAdHolder: NSObject, GDTRewardedVideoAdDelegate {
   func gdt_rewardVideoAdVideoDidLoad(_ rewardedVideoAd: GDTRewardVideoAd) {
     AdkitGdtPlugin.debugLog("delegate VideoDidLoad (ecpm=\(rewardedVideoAd.eCPM()))")
     completeLoad(rewardedVideoAd)
+  }
+
+  func gdt_rewardVideoAdWillVisible(_ rewardedVideoAd: GDTRewardVideoAd) {
+    AdkitGdtPlugin.debugLog("delegate WillVisible")
+    emitShownIfNeeded()
   }
 
   func gdt_rewardVideoAdDidExposed(_ rewardedVideoAd: GDTRewardVideoAd) {

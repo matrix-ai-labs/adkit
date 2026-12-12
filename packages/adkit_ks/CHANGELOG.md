@@ -1,3 +1,8 @@
+## 0.2.3
+
+* Emit `AdShown` on `rewardedVideoAdWillVisible` to avoid `showTimeout` race conditions when `DidVisible` is delayed.
+* Add a 15-second native initialization watchdog with generation guarding so stalled `KSAdSDKManager.start` calls recover cleanly and can be retried.
+
 ## 0.2.2
 
 * Add pub.dev `topics` to `pubspec.yaml` for package discoverability.

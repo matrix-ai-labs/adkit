@@ -5,7 +5,10 @@ import UIKit
 public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
   private static var sdkInitialized = false
   private static var useMediationEnabled = false
+  private static var initGeneration: UInt64 = 0
+  private static var initWatchdog: DispatchWorkItem?
   private static var pendingInitCompletions: [(Result<Void, Error>) -> Void] = []
+  private static let initTimeoutSeconds = 15
 
   private var flutterApi: CsjFlutterApi?
   private var ads: [String: CsjAdHolder] = [:]
@@ -72,15 +75,46 @@ public class AdkitCsjPlugin: NSObject, FlutterPlugin, CsjHostApi {
       BUAdSDKManager.allowModifyAudioSessionSetting(enableDefaultAudioSession)
       self.applyPrivacy(privacy)
 
+      Self.initGeneration &+= 1
+      let generation = Self.initGeneration
+      Self.initWatchdog?.cancel()
+      let watchdog = DispatchWorkItem {
+        guard Self.initGeneration == generation, !Self.pendingInitCompletions.isEmpty else {
+          return
+        }
+        Self.initWatchdog = nil
+        let waiters = Self.pendingInitCompletions
+        Self.pendingInitCompletions.removeAll()
+        Self.debugLog("init watchdog timeout (\(Self.initTimeoutSeconds)s)")
+        let timeoutError = PigeonError(
+          code: "timeout",
+          message: "CSJ SDK initialization timed out",
+          details: nil
+        )
+        for waiter in waiters {
+          waiter(.failure(timeoutError))
+        }
+      }
+      Self.initWatchdog = watchdog
+      DispatchQueue.main.asyncAfter(
+        deadline: .now() + .seconds(Self.initTimeoutSeconds),
+        execute: watchdog
+      )
+
       Self.debugLog("init start (useMediation=\(useMediation), audioSession=\(enableDefaultAudioSession))")
       BUAdSDKManager.start(asyncCompletionHandler: { success, error in
         DispatchQueue.main.async {
+          if success {
+            Self.sdkInitialized = true
+            Self.debugLog("init success (sdkVersion=\(BUAdSDKManager.sdkVersion))")
+          }
+          guard Self.initGeneration == generation else { return }
+          Self.initWatchdog?.cancel()
+          Self.initWatchdog = nil
           let waiters = Self.pendingInitCompletions
           Self.pendingInitCompletions.removeAll()
 
           if success {
-            Self.sdkInitialized = true
-            Self.debugLog("init success (sdkVersion=\(BUAdSDKManager.sdkVersion))")
             for waiter in waiters {
               waiter(.success(()))
             }
@@ -459,6 +493,13 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
   ) {
     AdkitCsjPlugin.debugLog("delegate DidDownLoadVideo")
     completeLoad(rewardedVideoAd)
+  }
+
+  func nativeExpressRewardedVideoAdWillVisible(
+    _ rewardedVideoAd: BUNativeExpressRewardedVideoAd
+  ) {
+    AdkitCsjPlugin.debugLog("delegate WillVisible")
+    emitShownIfNeeded()
   }
 
   func nativeExpressRewardedVideoAdDidVisible(

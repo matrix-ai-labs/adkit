@@ -4,7 +4,10 @@ import UIKit
 
 public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
   private static var sdkInitialized = false
+  private static var initGeneration: UInt64 = 0
+  private static var initWatchdog: DispatchWorkItem?
   private static var pendingInitCompletions: [(Result<Void, Error>) -> Void] = []
+  private static let initTimeoutSeconds = 15
 
   private var flutterApi: KsFlutterApi?
   private var ads: [String: KsAdHolder] = [:]
@@ -58,15 +61,46 @@ public class AdkitKsPlugin: NSObject, FlutterPlugin, KsHostApi {
       config.appId = trimmedAppId
       self.applyPrivacy(privacy, to: config)
 
+      Self.initGeneration &+= 1
+      let generation = Self.initGeneration
+      Self.initWatchdog?.cancel()
+      let watchdog = DispatchWorkItem {
+        guard Self.initGeneration == generation, !Self.pendingInitCompletions.isEmpty else {
+          return
+        }
+        Self.initWatchdog = nil
+        let waiters = Self.pendingInitCompletions
+        Self.pendingInitCompletions.removeAll()
+        Self.debugLog("init watchdog timeout (\(Self.initTimeoutSeconds)s)")
+        let timeoutError = PigeonError(
+          code: "timeout",
+          message: "KS SDK initialization timed out",
+          details: nil
+        )
+        for waiter in waiters {
+          waiter(.failure(timeoutError))
+        }
+      }
+      Self.initWatchdog = watchdog
+      DispatchQueue.main.asyncAfter(
+        deadline: .now() + .seconds(Self.initTimeoutSeconds),
+        execute: watchdog
+      )
+
       Self.debugLog("init start")
       KSAdSDKManager.start { success, error in
         DispatchQueue.main.async {
+          if success {
+            Self.sdkInitialized = true
+            Self.debugLog("init success (sdkVersion=\(KSAdSDKManager.sdkVersion))")
+          }
+          guard Self.initGeneration == generation else { return }
+          Self.initWatchdog?.cancel()
+          Self.initWatchdog = nil
           let waiters = Self.pendingInitCompletions
           Self.pendingInitCompletions.removeAll()
 
           if success {
-            Self.sdkInitialized = true
-            Self.debugLog("init success (sdkVersion=\(KSAdSDKManager.sdkVersion))")
             for waiter in waiters {
               waiter(.success(()))
             }
@@ -439,6 +473,11 @@ private final class KsAdHolder: NSObject, KSRewardedVideoAdDelegate {
         errorMessage: mapped.message
       ))
     }
+  }
+
+  func rewardedVideoAdWillVisible(_ rewardedVideoAd: KSRewardedVideoAd) {
+    AdkitKsPlugin.debugLog("delegate WillVisible")
+    emitShownIfNeeded()
   }
 
   func rewardedVideoAdDidVisible(_ rewardedVideoAd: KSRewardedVideoAd) {

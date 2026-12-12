@@ -1,3 +1,7 @@
+## 0.3.3
+
+* Prevent adapter SDK initialization timeouts from tripping per-unit circuit breakers.
+
 ## 0.3.2
 
 * Add pub.dev `topics` to `pubspec.yaml` for package discoverability.

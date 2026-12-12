@@ -1066,5 +1066,62 @@ void main() {
         expect(secondaryFast.loadedAds.single.disposed, isTrue);
       },
     );
+
+    test(
+      'adapter initialization timeout does not trip per-unit circuit breaker',
+      () async {
+        final adapterA = FakeRewardedAdapter(
+          network: 'fake_a',
+          initDelay: const Duration(milliseconds: 220),
+          defaultBehavior: const FakeAdBehavior(
+            earnReward: true,
+            networkTransId: 'tx_after_init',
+          ),
+        );
+
+        await AdKit.initialize(
+          adapters: [adapterA],
+          defaultConfig: _buildConfig(
+            totalTimeoutMs: 1000,
+            failureThreshold: 1,
+            cooldownSeconds: 60,
+            routes: [
+              {
+                'when': {
+                  'platform': ['ios'],
+                },
+                'tiers': [
+                  {
+                    'load_timeout_ms': 100,
+                    'sources': [
+                      {
+                        'network': 'fake_a',
+                        'unit_id': 'u_high',
+                        'floor_ecpm': 30000,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          ),
+          platformOverride: 'ios',
+        );
+
+        // First call times out while adapterA.initialize() is still running.
+        final first =
+            await AdKit.instance.showRewarded(placement: 'reward_main').outcome;
+        expect(first, isA<AdUnavailable>());
+
+        // Wait for the in-flight initialization to complete.
+        await Future<void>.delayed(const Duration(milliseconds: 180));
+
+        // Even with failure_threshold=1, u_high must NOT be circuit-broken.
+        final second =
+            await AdKit.instance.showRewarded(placement: 'reward_main').outcome;
+        expect(second, isA<RewardEarned>());
+        expect((second as RewardEarned).networkTransId, 'tx_after_init');
+      },
+    );
   });
 }

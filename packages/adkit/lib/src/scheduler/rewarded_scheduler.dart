@@ -592,11 +592,13 @@ class RewardedScheduler {
         code: AdErrorCode.timeout,
         message: 'Ad load timed out',
       );
-      _circuitBreaker.recordFailure(
-        source.key,
-        error.code,
-        _config.circuitBreaker,
-      );
+      if (loadFuture != null) {
+        _circuitBreaker.recordFailure(
+          source.key,
+          error.code,
+          _config.circuitBreaker,
+        );
+      }
       _log(
         AdLogLevel.warning,
         '[$sessionId] load fail ${source.key} '
@@ -629,11 +631,13 @@ class RewardedScheduler {
       );
     } on AdLoadException catch (e) {
       final latency = _now().difference(startedAt);
-      _circuitBreaker.recordFailure(
-        source.key,
-        e.error.code,
-        _config.circuitBreaker,
-      );
+      if (loadFuture != null || e.error.code != AdErrorCode.timeout) {
+        _circuitBreaker.recordFailure(
+          source.key,
+          e.error.code,
+          _config.circuitBreaker,
+        );
+      }
       _log(
         AdLogLevel.warning,
         '[$sessionId] load fail ${source.key} '

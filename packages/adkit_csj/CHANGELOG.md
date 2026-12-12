@@ -1,3 +1,8 @@
+## 0.2.4
+
+* Emit `AdShown` on `nativeExpressRewardedVideoAdWillVisible` to avoid `showTimeout` race conditions when `DidVisible` is delayed.
+* Add a 15-second native initialization watchdog with generation guarding so stalled `BUAdSDKManager.start` calls recover cleanly and can be retried.
+
 ## 0.2.3
 
 * Add pub.dev `topics` to `pubspec.yaml` for package discoverability.
