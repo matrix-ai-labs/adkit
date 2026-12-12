@@ -1,3 +1,7 @@
+## 0.2.2
+
+* Add pub.dev `topics` to `pubspec.yaml` for package discoverability.
+
 ## 0.2.1
 
 * Add zero-overhead `#if DEBUG` `@autoclosure` native lifecycle logs (`[AdKit/KS]`) for Xcode debugging without logging sensitive identifiers.

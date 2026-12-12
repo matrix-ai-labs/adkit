@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Add pub.dev `topics` to `pubspec.yaml` for package discoverability.
+
 ## 0.2.0
 
 * **Breaking**: Update to `adkit: ^0.3.0` (`LoadedRewardedAd.show()` zero-argument contract; remove `FakeAdBehavior.ttl`, `FakeAdBehavior.isValid`, `FakeRewardedAdapter.now`, `FakeLoadedRewardedAd.expiresAt`, and `FakeLoadedRewardedAd.lastVerification`).

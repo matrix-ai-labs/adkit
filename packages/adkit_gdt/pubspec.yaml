@@ -1,10 +1,16 @@
 name: adkit_gdt
 description: >-
   Tencent GDT (Youlianghui / GDTMobSDK) rewarded video adapter for AdKit.
-version: 0.2.1
+version: 0.2.2
 homepage: https://github.com/matrix-ai-labs/adkit
 repository: https://github.com/matrix-ai-labs/adkit
 issue_tracker: https://github.com/matrix-ai-labs/adkit/issues
+topics:
+  - ads
+  - rewarded-video
+  - mediation
+  - tencent
+  - ios
 
 environment:
   sdk: ^3.7.0

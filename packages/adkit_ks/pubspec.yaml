@@ -1,9 +1,15 @@
 name: adkit_ks
 description: Kuaishou Alliance (KSAdSDK) rewarded video adapter for AdKit.
-version: 0.2.1
+version: 0.2.2
 homepage: https://github.com/matrix-ai-labs/adkit
 repository: https://github.com/matrix-ai-labs/adkit
 issue_tracker: https://github.com/matrix-ai-labs/adkit/issues
+topics:
+  - ads
+  - rewarded-video
+  - mediation
+  - kuaishou
+  - ios
 resolution: workspace
 
 environment:

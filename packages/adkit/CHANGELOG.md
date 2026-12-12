@@ -1,3 +1,7 @@
+## 0.3.2
+
+* Add pub.dev `topics` to `pubspec.yaml` for package discoverability.
+
 ## 0.3.1
 
 * Add `AdLogBuffer` in-memory ring buffer (`maxEntries`, `minLevel`, `onRecord` with exception isolation, and `exportText()` UTC ISO-8601 plain text export) for runtime diagnostics on installed apps.

@@ -1,3 +1,7 @@
+## 0.2.3
+
+* Add pub.dev `topics` to `pubspec.yaml` for package discoverability.
+
 ## 0.2.2
 
 * Re-trigger `BUAdSDKManager.start` when upgrading `useMediation` from `false` to `true` (guarded by `pendingInitCompletions.isEmpty` to prevent concurrent early returns).
