@@ -681,7 +681,7 @@ private final class CsjAdHolder: NSObject, BUMNativeExpressRewardedVideoAdDelega
       return urlCode
     }
     switch error.code {
-    case -3, 20001, 40020:
+    case -3, 10086, 20001, 40020:
       return "no_fill"
     case -1001, 107, 127, 10002:
       return "timeout"

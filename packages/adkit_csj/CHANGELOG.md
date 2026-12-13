@@ -1,3 +1,7 @@
+## 0.2.8
+
+* Map GroMore mediation error code `10086` (all ad slots under placement failed to fill) to `no_fill` instead of `internal`.
+
 ## 0.2.7
 
 * Track confirmed mediation startup separately from requested `useMediation` so retries after a failed or timed-out mediation upgrade still re-run `BUAdSDKManager.start` instead of falsely taking the fast path.
