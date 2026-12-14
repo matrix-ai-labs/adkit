@@ -11,7 +11,7 @@
 
 | 包名 | 说明 | 状态 |
 |---|---|---|
-| [`adkit`](packages/adkit) | 纯 Dart 聚合核心（阶梯瀑布流、SDK 预热、智能熔断、S2S 验签） | `0.3.3` |
+| [`adkit`](packages/adkit) | 纯 Dart 聚合核心（阶梯瀑布流、SDK 预热、智能熔断、S2S 验签） | `0.3.4` |
 | [`adkit_gdt`](packages/adkit_gdt) | 腾讯优量汇（`GDTMobSDK`）iOS 适配器 | `0.2.4` |
 | [`adkit_csj`](packages/adkit_csj) | 穿山甲国内版及 GroMore 聚合维度（`Ads-CN`）iOS 适配器 | `0.2.8` |
 | [`adkit_ks`](packages/adkit_ks) | 快手联盟（`KSAdSDK`）iOS 适配器 | `0.2.4` |

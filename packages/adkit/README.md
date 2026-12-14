@@ -32,13 +32,13 @@
 
 ```yaml
 dependencies:
-  adkit: ^0.3.0
-  adkit_gdt: ^0.2.0 # 可选：腾讯优量汇
-  adkit_csj: ^0.2.0 # 可选：穿山甲国内版及 GroMore 聚合
-  adkit_ks: ^0.2.0 # 可选：快手联盟
+  adkit: ^0.3.4
+  adkit_gdt: ^0.2.4 # 可选：腾讯优量汇
+  adkit_csj: ^0.2.8 # 可选：穿山甲国内版及 GroMore 聚合
+  adkit_ks: ^0.2.4 # 可选：快手联盟
 
 dev_dependencies:
-  adkit_fake: ^0.2.0 # 可选：本地测试模拟
+  adkit_fake: ^0.2.1 # 可选：本地测试模拟
 ```
 
 ## 快速开始

@@ -1,3 +1,7 @@
+## 0.3.4
+
+* Update recommended installation version constraints in `README.md` and `README.en.md` to latest patch releases (`adkit ^0.3.4`, `adkit_gdt ^0.2.4`, `adkit_csj ^0.2.8`, `adkit_ks ^0.2.4`, `adkit_fake ^0.2.1`).
+
 ## 0.3.3
 
 * Prevent adapter SDK initialization timeouts from tripping per-unit circuit breakers.

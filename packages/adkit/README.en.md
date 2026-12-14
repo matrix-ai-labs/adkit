@@ -32,13 +32,13 @@ Add `adkit` and the adapter packages you need to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  adkit: ^0.3.0
-  adkit_gdt: ^0.2.0 # Optional: Tencent GDT
-  adkit_csj: ^0.2.0 # Optional: ByteDance CSJ China & GroMore
-  adkit_ks: ^0.2.0 # Optional: Kuaishou Alliance
+  adkit: ^0.3.4
+  adkit_gdt: ^0.2.4 # Optional: Tencent GDT
+  adkit_csj: ^0.2.8 # Optional: ByteDance CSJ China & GroMore
+  adkit_ks: ^0.2.4 # Optional: Kuaishou Alliance
 
 dev_dependencies:
-  adkit_fake: ^0.2.0 # Optional: Local testing
+  adkit_fake: ^0.2.1 # Optional: Local testing
 ```
 
 ## Quick Start
